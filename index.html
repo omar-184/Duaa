@@ -74,10 +74,10 @@ body.deep #app{border-radius:20px}
 #pages,#dials{position:absolute;inset:0}
 #dials{pointer-events:none}
 #pages,#dials{opacity:0;transition:opacity .45s}.ready #pages,.ready #dials{opacity:1}
-.page{position:absolute;inset:0;will-change:transform,opacity}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--top) + 56px) 0 calc(var(--gap) + var(--dial) + 8px);will-change:transform,opacity}
+.called .page{padding-top:calc(var(--top) + 112px)}
 .long{--dial:clamp(92px,14.5vh,124px)}
-.txt{position:absolute;inset:calc(var(--top) + 56px) 0 calc(var(--gap) + var(--dial) + 8px);display:flex;overflow:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:10px 22px;touch-action:pan-y}
-.called .txt{top:calc(var(--top) + 104px)}
+.txt{flex:1;min-height:0;display:flex;overflow:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:10px 22px;touch-action:pan-y}
 .txt.more{overflow-y:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 48px),#0000 calc(100% - 8px));mask-image:linear-gradient(#000 calc(100% - 48px),#0000 calc(100% - 8px))}
 .txt.more>div{padding-bottom:34px}
 .txt>div{margin:auto;max-width:min(100%,980px);text-align:center;color:var(--word)}
@@ -121,8 +121,10 @@ body.deep #app{border-radius:20px}
 #undo{inset-inline-start:max(clamp(6px,4.6vw,18px),calc(50% - 190px))}#next{inset-inline-end:max(clamp(6px,4.6vw,18px),calc(50% - 190px))}
 .side.off{opacity:0;pointer-events:none}
 @media(hover:hover){.side:hover{background:var(--glass)}}
-#tip{position:absolute;inset-inline:16px;bottom:calc(var(--gap) + var(--dial) + 14px);text-align:center;font-size:15px;color:var(--soft);pointer-events:none;transition:opacity .5s;--dial:clamp(118px,22vh,176px);--gap:max(26px,calc(var(--low) + 14px))}
-#tip.off{opacity:0}
+/* the hint of the first visit is a row of the page itself, so the words end where it begins, however tall it gets */
+.tip{flex:none;padding:3px 16px 5px;text-align:center;font-size:15px;line-height:1.4;color:var(--soft);opacity:0;transition:opacity .5s}
+.hinted .tip{opacity:1}
+.called .tip{display:none}
 
 /* ---------- the pill, and the day it opens into ---------- */
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.4) brightness(.92);backdrop-filter:blur(20px) saturate(1.4) brightness(.92);box-shadow:inset 0 0 0 1px var(--edge),0 6px 24px var(--cast)}
@@ -261,12 +263,12 @@ button.cell:active:not(:disabled){transform:none;background:var(--fill)}
 }
 /* a phone on its side: the counter stands beside the words */
 @media(max-height:480px) and (min-width:520px){
- #stage,.long,.side,#tip{--dial:clamp(104px,36vh,150px)!important}
- .txt,.called .txt{inset:var(--top) 0 0 232px;padding-inline:22px 6px}
+ #stage,.long,.side{--dial:clamp(104px,36vh,150px)!important}
+ .page,.called .page{padding:var(--top) 0 0 232px}.txt{padding-inline:22px 6px}
  .dial,#count{left:116px;bottom:auto;top:calc(50% - var(--dial)/2 + 12px)}
  .side{bottom:8px}#undo{inset-inline:auto;left:134px}#next{inset-inline:auto;left:46px}
  #pill{left:116px}#now{left:116px}#card{inset-inline:auto;left:12px;margin:0;transform-origin:104px 22px}
- #tip{inset-inline:auto;left:0;width:232px;bottom:62px;font-size:13px}
+ .tip{position:absolute;left:0;bottom:60px;width:232px;font-size:13px}
 }
 @media(prefers-contrast:more){[data-look]{--soft:var(--ink);--quiet:var(--ink)}.glass,#card{box-shadow:inset 0 0 0 2px var(--ink)}.cells,.cal,.board{box-shadow:inset 0 0 0 1px var(--ink)}}
 @media(prefers-reduced-transparency:reduce){.glass,#card{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--sheet)}}
@@ -280,7 +282,6 @@ button.cell:active:not(:disabled){transform:none;background:var(--fill)}
  <main id="stage"><h1 class="sr">الأذكار بعد الصلاة المفروضة</h1>
   <div id="glow"></div><div id="pages"></div><div id="dials" aria-hidden="true"></div><button id="count"></button><i id="ruler"></i>
  </main>
- <p id="tip" class="off">المس الشاشة للعدّ، واسحبها للتنقل</p>
  <button id="undo" class="side" aria-label="تراجع عن واحدة"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
  <button id="next" class="side" aria-label="التالي"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7"/></svg></button>
  <button id="now" class="off" disabled></button>
@@ -597,10 +598,11 @@ function closing(){
   return n?`<div class="end"><p>${n===1?'بَقِيَ ذِكْرٌ':'بَقِيَتْ أَذْكَارٌ'}</p><p class="say">${n===1?'ذكر واحد لم يُقرأ بعد':`${count(n,'','ذكران لم يُقرآ بعد','أذكار لم تُقرأ بعد','ذكرًا لم تُقرأ بعد')}`}</p><div class="row"><button class="btn on" data-do="rest">إكمال ما بقي</button><button class="btn" data-do="all">تمّت كلها</button></div></div>`
     :`<div class="end"><p>تَقَبَّلَ اللهُ</p><p class="say">اكتملت أذكار ${name(st.sel)}</p><p class="when"></p><div class="row"><button class="btn" data-do="again">قراءة من جديد</button></div></div>`;
 }
+let hint=false;                                            // on the first visit a line under the words says how to count and turn
 function build(id){
   const p=st.sel,x=by[id],n=x?need(x,p):5,long=x&&(x.h||x.t.length>150),g={id,x,n,long};
-  g.el=make(`<article class="page${long?' long':''}" data-id="${id}"><div class="txt"><div>${x?words(x):closing()}</div></div></article>`);
-  g.txt=g.el.firstElementChild;
+  g.el=make(`<article class="page${long?' long':''}" data-id="${id}"><div class="txt"><div>${x?words(x):closing()}</div></div>${hint&&x?'<p class="tip">المس الشاشة للعدّ، واسحبها للتنقل</p>':''}</article>`);
+  g.txt=g.el.firstElementChild;g.tip=g.el.querySelector('.tip');
   const wave='<circle class="wave" cx="60" cy="60" r="52"/>';
   g.d=make(`<div class="dial${long?' long':''}"><svg viewBox="0 0 120 120">${wave}${n===1
     ?'<circle cx="60" cy="60" r="52"/><circle class="full" cx="60" cy="60" r="52" pathLength="1"/><path class="tick" d="M41 61l13 13 25-27"/><path class="tick full" pathLength="1" d="M41 61l13 13 25-27"/>'
@@ -631,7 +633,7 @@ function wave(g){if(calm.matches)return;
 
 /* the largest lettering that fits the space left for it */
 const sizes={};let typed=0,rooms={};
-const room=g=>rooms[g.long]??=[g.txt.clientWidth-44,g.txt.clientHeight-20,g.long&&!sideways()?($('#ruler').offsetHeight-g.d.offsetHeight)/2:0];
+const room=g=>rooms[[g.long,!!g.tip]]??=[g.txt.clientWidth-44,g.txt.clientHeight-20,g.long&&!sideways()?($('#ruler').offsetHeight-g.d.offsetHeight)/2:0];
 function fit(g){
   const box=g.txt,[W,H,low]=room(g),use=f=>g.el.style.setProperty('--fs',f+'px');g.low=low;if(W<=0||!H)return;
   const key=[g.id+(g.x?'':box.textContent.length),W,H,typed].join(),x=g.x;let k=sizes[key];
@@ -686,7 +688,7 @@ const sideways=()=>matchMedia('(max-height:480px) and (min-width:520px)').matche
 const there=d=>Math.abs(at+d-X.x)<1&&slots.get(at+d)?.id||beside(d);      // what a swipe that way would bring
 const beside=d=>{const L=list(st.sel),i=prog().i,k=i==='end'?L.length:L.findIndex(x=>x.id===i);return d>0?(k<L.length?L[k+1]?.id??'end':null):L[k-1]?.id??null};
 function lay(){                                            // keep one dhikr ready on each side
-  for(const d of[1,-1]){const k=at+d;if(slots.has(k)&&Math.abs(k-X.x)<1)continue;const id=beside(d);id?put(k,id):drop(k)}
+  for(const d of[1,-1]){const k=at+d;if(slots.has(k)&&Math.abs(k-X.x)<1)continue;if(!hint&&slots.get(k)?.tip)drop(k);const id=beside(d);id?put(k,id):drop(k)}
   X.draw(X.x);
 }
 function rest(){for(const k of[...slots.keys()])if(Math.abs(k-at)>1)drop(k);if(!held)lay()}
@@ -728,7 +730,9 @@ const span=ms=>{const t=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(t/60),m=t%60;
 function paintWhen(){const el=slots.get(at)?.el.querySelector('.when');if(!el)return;const{next}=clockNow();el.textContent=`${name(next.p,next.day)} ${face(next.t)}، بعد ${span(next.t-Date.now())}`}
 
 /* ---------- counting ---------- */
-const tipDone=()=>{$('#tip').classList.add('off');write('adhkar-tip',1)};let taps=0;
+const tipDone=()=>{                                        // it fades, and the words under the eye stay where they are; the other pages take its room
+  if(!hint)return;hint=false;stage.classList.remove('hinted');write('adhkar-tip',1);known.clear();idle(lay);ahead();
+};let taps=0;
 function tap(){
   const s=prog(),x=by[s.i],now=performance.now();if(!x)return;
   const n=need(x,st.sel),c=s.c[s.i]||0;
@@ -1070,12 +1074,16 @@ document.addEventListener('visibilitychange',()=>{
 });
 setInterval(tick,15e3);
 
-function measure(){wide=Math.min(stage.clientWidth,760);known.clear();rooms={};for(const g of slots.values())fit(g);X.draw(X.x);ahead()}
+function measure(){
+  wide=sideways()?stage.clientWidth:Math.min(stage.clientWidth,760);known.clear();rooms={};
+  for(const g of slots.values()){if(!hint){g.tip?.remove();g.tip=null}fit(g)}
+  X.draw(X.x);ahead();
+}
 const ro=new ResizeObserver(measure);
 function start(d){
   if(d?.st)load(d.st);if(d?.set)take(d.set);
+  hint=true;read('adhkar-tip',v=>hint=!v);if(hint)setTimeout(()=>stage.classList.toggle('hinted',hint),900);
   root.dataset.look=set.look;arrive();if(d?.sel!=null&&d.day===st.day&&d.sel!==st.sel)pick(d.sel);
-  let tip=0;read('adhkar-tip',v=>tip=v);if(!tip)setTimeout(()=>$('#tip').classList.remove('off'),900);
   ro.observe(stage);document.fonts?.addEventListener?.('loadingdone',()=>{typed++;measure()});
   const seeWords=()=>{typed++;measure();stage.classList.add('ready')};setTimeout(seeWords,1500);
   Promise.all(['500 40px "Scheherazade New"','600 40px Vazirmatn'].map(f=>document.fonts?.load(f,'سبحان'))).then(seeWords,seeWords);
