@@ -86,6 +86,8 @@ body.deep #app{border-radius:20px}
 .try p{text-wrap:wrap}                                  /* balancing never changes the number of lines, only the time it takes */
 .txt .r{color:var(--r)}.txt .g{color:var(--g)}.txt .b{color:var(--b)}
 .txt .big{font-size:calc(var(--fs,40px)*1.42);line-height:1.6;padding-top:.26em}
+.txt .one{white-space:nowrap;line-height:1.56}               /* three short lines, each unbroken */
+.txt .one:first-child{padding-top:.14em}.txt .one:last-child{padding-bottom:.12em}
 .txt .aya{line-height:1.86;color:var(--ink);text-wrap:pretty}
 .txt h2{font-size:clamp(17px,2.4vh,22px);font-weight:600;color:var(--soft);margin-bottom:2px}
 [data-look=panel] .txt h2{color:var(--pr);font-weight:700}
@@ -154,7 +156,7 @@ body.deep #app{border-radius:20px}
 /* ---------- sheets ---------- */
 .layer{position:absolute;inset:0;z-index:10}
 .scrim{position:absolute;inset:0;background:#000;opacity:0}
-.layer.off .scrim{pointer-events:none}
+.layer.off .scrim,.layer.gone{pointer-events:none}
 .sheet{position:absolute;inset:auto 0 0;height:min(calc(100% - var(--top) - 26px),860px);display:flex;flex-direction:column;border-radius:26px 26px 0 0;background:var(--sheet);color:var(--ink);box-shadow:0 0 0 .5px var(--line),0 -10px 50px #0003;will-change:transform}
 .sheet::after{content:"";position:absolute;inset:100% 0 auto;height:200px;background:inherit}
 .bar{position:relative;flex:none;height:62px;padding-top:12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;touch-action:none;cursor:grab}
@@ -223,7 +225,8 @@ button.cell:active:not(:disabled){transform:none;background:var(--fill)}
 .board .mid{text-align:center;padding-inline:34px}
 .board .mid .r{display:block;font-size:clamp(38px,11vw,54px);line-height:1.5}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.board .three button{text-align:center;padding:24px 2px 8px;font-size:clamp(23px,6.6vw,32px)}
+.board .three button,.board button.three{text-align:center;padding:24px 2px 8px;font-size:clamp(23px,6.6vw,32px)}
+.board button.three{display:flex;flex-wrap:wrap;justify-content:space-evenly}.board button.three small{flex:0 0 100%}
 .board .three i,.board .three .ok i{inset-inline-start:calc(50% - 9px);top:6px}
 .sur{display:grid;grid-template-columns:minmax(0,1.5fr) 14px minmax(0,1fr);gap:8px;align-items:center}
 .sur svg{align-self:stretch;width:14px;height:auto;margin:6px 0;stroke-width:2.2}
@@ -307,6 +310,9 @@ button.cell:active:not(:disabled){transform:none;background:var(--fill)}
    <div class="cells"><button class="cell" id="city"><b>المدينة</b><span class="v"></span><svg class="i" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7"/></svg></button></div>
    <div class="cells" id="times" style="margin-top:10px"></div>
    <p class="cap" id="by"></p><button class="link" id="zero" hidden>إلغاء تعديل الدقائق</button>
+   <h3>العدّ</h3>
+   <div class="cells"><label class="cell"><b>التسبيح والتحميد والتكبير معًا</b><input type="checkbox" role="switch" class="sw" id="join" aria-describedby="how"></label></div>
+   <p class="cap" id="how"></p>
    <h3>المظهر</h3>
    <div class="looks" id="looks" role="radiogroup" aria-label="المظهر"></div>
    <div id="buzz-row"><h3>اللمس</h3><div class="cells"><label class="cell"><b>اهتزاز مع كل عدّة</b><input type="checkbox" role="switch" class="sw" id="buzz"></label></div></div>
@@ -352,6 +358,7 @@ const Q={
  "114":["قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ", "مَلِكِ ٱلنَّاسِ", "إِلَـٰهِ ٱلنَّاسِ", "مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ", "ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ", "مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ"]
 };
 const edge=(a,b)=>p=>p===FAJR||p===MAGHRIB?a:b;           // Fajr and Maghrib differ from the rest
+const split=(a,b)=>()=>set.each?a:b;                       // the three of 33: each by itself, or said together
 const verses=a=>a.map((v,i)=>v+' \u06dd'+ar(i+1)).join(' ');
 const surah=(t,k)=>`<h2>${t}</h2><p class="aya">${Q.basmala}</p><p class="aya">${verses(Q[k])}</p>`;
 const items=[
@@ -363,9 +370,10 @@ const items=[
  {id:'ilm',c:'b',n:1,t:'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا'},
  {id:'mukhlisin',n:1,t:'لَا إِلَهَ إِلَّا اللهُ',t2:'مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الْكَافِرُونَ'},
  {id:'tahlil',c:'b',n:edge(10,0),l:'عشر مرات بعد صلاة الفجر وصلاة المغرب (قبل تحريك الرجلين)',note:'قبل تحريك الرجلين',t:'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ يُحْيِي وَيُمِيتُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ'},
- {id:'tasbih',c:'r',n:33,t:'سُبْحَانَ اللهِ'},
- {id:'tahmid',c:'r',n:33,t:'الْحَمْدُ لِلّٰهِ'},
- {id:'takbir',c:'r',n:33,t:'اللهُ أَكْبَرُ'},
+ {id:'three',c:'r',n:split(0,33)},
+ {id:'tasbih',c:'r',n:split(33,0),t:'سُبْحَانَ اللهِ'},
+ {id:'tahmid',c:'r',n:split(33,0),t:'الْحَمْدُ لِلّٰهِ'},
+ {id:'takbir',c:'r',n:split(33,0),t:'اللهُ أَكْبَرُ'},
  {id:'kursi',n:1,name:'آية الكرسي',note:'من قرأها بعد كل صلاة لم يمنعه من دخول الجنة إلا أن يموت',h:`<h2>آية الكرسي</h2><p class="aya">${Q['2:255']} \u06dd${ar(255)}</p>`},
  {id:'ikfini',c:'b',n:1,t:'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَبِطَاعَتِكَ عَنْ مَعْصِيَتِكَ، وَبِفَضْلِكَ عَمَّنْ سِوَاكَ'},
  {id:'hamm',c:'b',n:1,t:'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْغَمِّ وَالْحَزَنِ وَالْعَجْزِ وَالْكَسَلِ وَالْجُبْنِ وَالْبُخْلِ وَغَلَبَةِ الدَّيْنِ وَقَهْرِ الرِّجَالِ'},
@@ -374,6 +382,7 @@ const items=[
  {id:'nas',n:edge(3,1),name:'سورة الناس',first:'قل أعوذ برب الناس',h:surah('سورة الناس','114')}
 ];
 const by=Object.fromEntries(items.map(x=>[x.id,x]));
+const THREE=['tasbih','tahmid','takbir'];by.three.t=THREE.map(id=>by[id].t).join('، ');
 const need=(x,p)=>typeof x.n==='function'?x.n(p):x.n;
 const list=p=>items.filter(x=>need(x,p));
 
@@ -497,13 +506,14 @@ ET|Africa/Addis_Ababa|wl|أديس أبابا,Addis Ababa,9.025,38.747`.split('\n
 
 /* ---------- settings: kept here, and in the person's own store so that every device agrees ---------- */
 const SET='adhkar-set',LOOKS={sky:'سماء الصلاة',white:'صفحة بيضاء',panel:'ألوان اللوحة'};
-let set={city:'JO.Irbid',adj:[0,0,0,0,0],look:'sky',buzz:true,at:0};
+let set={city:'JO.Irbid',adj:[0,0,0,0,0],look:'sky',buzz:true,each:false,at:0};
 function take(o){                                          // only what this page understands
   if(!o||typeof o!=='object')return;
   if(CITIES.some(c=>c.id===o.city))set.city=o.city;
   if(Array.isArray(o.adj)&&o.adj.length===5)set.adj=o.adj.map(x=>clamp(Math.round(+x)||0,-60,60));
   if(LOOKS[o.look])set.look=o.look;
   if(typeof o.buzz==='boolean')set.buzz=o.buzz;
+  if(typeof o.each==='boolean')set.each=o.each;
   set.at=+o.at||0;if(o.own)set.own=1;else delete set.own;
 }
 const read=(k,f)=>{try{f(JSON.parse(localStorage.getItem(k)||'null'))}catch{}};
@@ -528,12 +538,24 @@ const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
 function load(o){Object.assign(st,obj(o));for(const k of['prog','remote','pend'])st[k]=obj(st[k]);if(!NAMES[st.sel])st.sel=0}
 read(KEY,load);
 const save=()=>write(KEY,st);
-const fresh=p=>({i:list(p)[0].id,c:{},k:{}});
-const prog=(p=st.sel)=>{const s=st.prog[p]??=fresh(p);s.c??={};s.k??={};return s};
+const fresh=p=>({i:list(p)[0].id,c:{},k:{},j:!set.each});
+const prog=(p=st.sel)=>{const s=st.prog[p]??=fresh(p);s.c??={};s.k??={};return regroup(s)};
+function regroup(s){                                       // j: counted with the three together. What was said one way still counts the other way
+  if(!!s.j===!set.each)return s;
+  const{c,k}=s,low=Math.min(...THREE.map(id=>c[id]||0)),read=id=>(c[id]||0)>=33||!!k[id];
+  if(!set.each){
+    c.three=low;if(low<33&&THREE.every(read))k.three=1;else delete k.three;
+    if(THREE.includes(s.i))s.i='three';
+  }else{
+    const more=(c.three||0)-low;for(const id of THREE){c[id]=clamp((c[id]||0)+more,0,33);if(k.three&&c[id]<33)k[id]=1}
+    if(s.i==='three')s.i=THREE.find(id=>!read(id))??THREE[2];
+  }
+  s.j=!set.each;return s;
+}
 const begun=s=>!!(s.a||Object.values(s.c||{}).some(Boolean)||Object.keys(s.k||{}).length);
 const isRead=(x,p=st.sel)=>{const s=prog(p);return (s.c[x.id]||0)>=need(x,p)||!!s.k[x.id]};
 const unread=()=>list(st.sel).filter(x=>!isRead(x));
-const part=p=>{const s=st.prog[p],L=list(p);return s?L.reduce((a,x)=>a+(s.k?.[x.id]?1:Math.min(1,(s.c?.[x.id]||0)/need(x,p))),0)/L.length:0};
+const part=p=>{const s=st.prog[p]&&prog(p),L=list(p);return s?L.reduce((a,x)=>a+(s.k?.[x.id]?1:Math.min(1,(s.c?.[x.id]||0)/need(x,p))),0)/L.length:0};
 const marked=(day,p)=>(st.pend[day+'.'+p]??st.remote[day.slice(0,7)]?.['d'+day.slice(8)]?.['p'+p])===1;
 function mark(day,p,v){st.pend[day+'.'+p]=v?1:0;save();paint();if(open===log)paintLog();flush()}
 
@@ -563,7 +585,12 @@ function frame(now){
 }
 const throwTo=v=>v/1000*.998/(1-.998);                     // how far a flick at v px a second would coast
 const stretch=(o,d)=>o*d*.55/(d+.55*Math.abs(o));          // past the end it gives, less and less
-const speed=log=>{const b=log.at(-1),a=log.find(q=>b[0]-q[0]<90);return b&&a&&b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0])*1000:0};
+const speed=log=>{                                         // of the finger, over its last 90 ms
+  const b=log.at(-1);let i=log.findIndex(q=>b[0]-q[0]<90);
+  // a busy phone reports a flick late, as one jump, and those 90 ms hold too little to measure: then from the point before
+  if(i>0&&b[0]-log.at(-2)[0]<40&&(b[0]-log[i][0]<16||log[i][1]===b[1]&&log[i][0]-log[i-1][0]>50))i--;
+  const a=log[i];return b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0])*1000:0;
+};
 const buzz=p=>{if(set.buzz)try{navigator.vibrate?.(p)}catch{}};
 
 /* ---------- the sky: it moves on as the wird does ---------- */
@@ -592,6 +619,7 @@ function arc(k,n,r=52,w=6.4,gap=3.4,c=60){
   return cut<.01?`M${at(mid)}h.01`:`M${at(mid-cut)}A${r} ${r} 0 ${cut*2>Math.PI?1:0} 1 ${at(mid+cut)}`;
 }
 const words=x=>x.h?`${x.h}${x.note?`<p class="note">${x.note}</p>`:''}`
+  :x.id==='three'?THREE.map(id=>`<p class="one r">${by[id].t}</p>`).join('')
   :x.t2?`<p class="big r">${x.t}</p><p class="g">${x.t2}</p>`
   :`<p class="${x.c}">${x.t}</p>${x.note?`<p class="note">${x.note}</p>`:''}`;
 function closing(){
@@ -599,6 +627,7 @@ function closing(){
   return n?`<div class="end"><p>${n===1?'بَقِيَ ذِكْرٌ':'بَقِيَتْ أَذْكَارٌ'}</p><p class="say">${n===1?'ذكر واحد لم يُقرأ بعد':`${count(n,'','ذكران لم يُقرآ بعد','أذكار لم تُقرأ بعد','ذكرًا لم تُقرأ بعد')}`}</p><div class="row"><button class="btn on" data-do="rest">إكمال ما بقي</button><button class="btn" data-do="all">تمّت كلها</button></div></div>`
     :`<div class="end"><p>تَقَبَّلَ اللهُ</p><p class="say">اكتملت أذكار ${name(st.sel)}</p><p class="when"></p><div class="row"><button class="btn" data-do="again">قراءة من جديد</button></div></div>`;
 }
+let split3=false;                                          // how the pages now on the screen count the three
 let hint=false;                                            // on the first visit a line under the words says how to count and turn
 function build(id){
   const p=st.sel,x=by[id],n=x?need(x,p):5,long=x&&(x.h||x.t.length>150),g={id,x,n,long};
@@ -640,15 +669,16 @@ function fit(g){
   const key=[g.id+(g.x?'':box.textContent.length),W,H,typed].join(),x=g.x;let k=sizes[key];
   if(!k){
     box.classList.remove('more');box.classList.add('try');
-    const inner=box.firstElementChild,min=x?.h?26:24,max=Math.max(min+1,Math.min(W*.35,H*.4,x?.h?72:!x?92:x.t2?100:x.t.length>40?96:190));
+    const inner=box.firstElementChild,min=x?.h?26:24,max=Math.max(min+1,Math.min(W*.35,H*.4,x?.h?72:!x?92:x.t2?100:x.id==='three'?130:x.t.length>40?96:190));
+    const within=()=>box.scrollWidth<=box.clientWidth&&(x?.id!=='three'||inner.scrollWidth<=inner.clientWidth);     // unbroken lines keep to the margins too
     let lo=min,hi=max,f=max,h,all=false;
     for(let i=0;i<8;i++){
       use(f);h=inner.offsetHeight;
-      if(h<=H&&box.scrollWidth<=box.clientWidth){lo=f;all=true;if(f===max)break}else hi=f;
+      if(h<=H&&within()){lo=f;all=true;if(f===max)break}else hi=f;
       if(hi-lo<.6)break;
       const near=f*Math.sqrt(H/h);f=i%2===0&&near>lo+.3&&near<hi-.3?near:(lo+hi)/2;      // the height grows with the square of the size
     }
-    if(!all){use(min);all=inner.offsetHeight<=H&&box.scrollWidth<=box.clientWidth}
+    if(!all){use(min);all=inner.offsetHeight<=H&&within()}
     k=sizes[key]={f:lo,all};box.classList.remove('try');
   }
   use(k.f);box.classList.toggle('more',!k.all);
@@ -681,7 +711,7 @@ const X=spring(0,x=>{
 const squash=spring(0,v=>{for(const g of slots.values())g.d.style.transform=v?`scale(${1-.06*v})`:''});
 function drop(k){const g=slots.get(k);if(g){g.el.remove();g.d.remove();slots.delete(k)}}
 function put(k,id){
-  const o=slots.get(k);if(o?.id===id&&id!=='end')return o;
+  const o=slots.get(k);if(o?.id===id&&id!=='end'){paintDial(o);return o}
   drop(k);const g=build(id);slots.set(k,g);pages.append(g.el);dials.append(g.d);
   fit(g);paintDial(g);return g;
 }
@@ -703,7 +733,7 @@ function turn(d,id,o={}){
   st.at=Date.now();paint();save();
 }
 function show(fade){                                       // draw this prayer afresh, wherever it stands
-  clearTimeout(going);going=0;held=null;for(const k of[...slots.keys()])drop(k);
+  clearTimeout(going);going=0;held=null;split3=set.each;for(const k of[...slots.keys()])drop(k);
   at=0;X.hold(0);put(0,prog().i);ahead();const g=slots.get(0);g.el.style.visibility=g.d.style.visibility='';lay();paint();
   if(fade)for(const el of[pages,dials])el.animate(calm.matches?[{opacity:0},{opacity:1}]:[{opacity:0,transform:`translateX(${fade*26}px) scale(.985)`},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'});
   save();
@@ -757,7 +787,7 @@ function back(o){const id=there(-1);if(id)turn(-1,id,o)}
 function undo(){
   const s=prog();clearTimeout(going);going=0;quiet=0;
   if(s.i==='end'){if(marked(st.day,st.sel)){mark(st.day,st.sel,0);turn(-1,list(st.sel).at(-1).id)}return}
-  if(!s.c[s.i]){if(s.old&&!begun({c:s.c,k:s.k})){const was=s.old;st.prog[st.sel]=was;const id=was.i;turn(1,id)}return}
+  if(!s.c[s.i]){if(s.old&&!begun({c:s.c,k:s.k})){st.prog[st.sel]=s.old;turn(1,prog().i)}return}
   s.c[s.i]--;delete s.k[s.i];st.at=Date.now();paintDial(slots.get(at),-1);paint();save();
 }
 function restart(){const{old,...was}=prog();st.prog[st.sel]={...fresh(st.sel),a:1,old:was};turn(-1,prog().i)}
@@ -850,6 +880,7 @@ function sheet(id,paintIt){
   const el=$(id),box=el.querySelector('.sheet'),dim=el.querySelector('.scrim'),bar=el.querySelector('.bar');let H=800,from=null,g=null;
   const y=spring(0,v=>{
     const k=clamp(1-v/H);box.style.transform=`translate3d(0,${v}px,0)`;dim.style.opacity=.45*k;
+    el.classList.toggle('gone',open!==s&&v>H-20);          // below the screen it must not catch a tap meant for the page
     if(innerWidth<700&&!calm.matches){$('#app').style.transform=k?`translate3d(0,${10*k}px,0) scale(${1-.055*k})`:'';document.body.classList.toggle('deep',k>0)}
   });
   const s={el,y,
@@ -915,11 +946,13 @@ function paintSet(){
     b[0].disabled=a<=-60;b[1].disabled=a>=60});
   $('#by').textContent=`محسوبة على طريقة ${RULES[c.rule].by}، وتتغير كل يوم وحدها. إن اختلف أذان مسجدك فعدّل الدقائق.`;
   $('#zero').hidden=!set.adj.some(Boolean);
+  $('#join').checked=!set.each;$('#how').textContent=set.each?'يُقال كل واحد منها ٣٣ مرة، في ثلاث صفحات.':'تُقال الثلاثة معًا ٣٣ مرة، في صفحة واحدة.';
   $$('#looks input').forEach(i=>i.checked=i.value===set.look);$('#buzz').checked=set.buzz;
 }
 $('#times').onclick=e=>{const b=e.target.closest('button');if(!b)return;const adj=[...set.adj];adj[b.dataset.p]=clamp(adj[b.dataset.p]+ +b.dataset.by,-60,60);change({adj})};
 $('#zero').onclick=()=>change({adj:[0,0,0,0,0]});
 $('#looks').onchange=e=>change({look:e.target.value});
+$('#join').onchange=e=>change({each:!e.target.checked});
 $('#buzz').onchange=e=>{change({buzz:e.target.checked});buzz(20)};
 $('#buzz-row').hidden=!(navigator.vibrate&&matchMedia('(pointer:coarse)').matches);
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(^|\s)ال/g,'$1').replace(/[^a-z\u0621-\u064a]+/g,' ').trim();
@@ -934,8 +967,8 @@ function paintTowns(){
 $('#find').oninput=paintTowns;
 $('#cities').onclick=e=>{const id=e.target.closest('button')?.dataset.id;if(!id)return;if(id!==set.city)change({city:id,adj:[0,0,0,0,0]});paintSet();town(false)};
 function apply(){                                          // settings changed, here or on another device
-  root.dataset.look=set.look;if(!slots.size)return;
-  tick();paint();if(open===prefs)paintSet();
+  root.dataset.look=set.look;if(!slots.size)return;if(split3!==set.each)show();
+  tick();paint();if(open===prefs)paintSet();if(open===board)paintBoard();
 }
 
 /* ---------- the wall panel ---------- */
@@ -950,7 +983,8 @@ function paintBoard(){
     +['salam','aenni','mani','jannah','ilm'].map(line).join('')
     +btn('mukhlisin',`<span class="r">${by.mukhlisin.t}</span><span class="g">${by.mukhlisin.t2}</span>`,'mid')
     +line('tahlil')
-    +`<div class="three">${['tasbih','tahmid','takbir'].map(id=>btn(id,`<span class="r">${by[id].t}</span><small>(٣٣ مرة)</small>`)).join('')}</div>`
+    +(set.each?`<div class="three">${THREE.map(id=>btn(id,`<span class="r">${by[id].t}</span><small>(٣٣ مرة)</small>`)).join('')}</div>`
+      :btn('three',THREE.map(id=>`<span class="r">${by[id].t}</span>`).join('')+'<small>(٣٣ مرة معًا)</small>','three'))
     +btn('kursi',`<span class="r">${by.kursi.name}</span><small>${by.kursi.note}</small>`,'dot')
     +['ikfini','hamm'].map(line).join('')
     +`<div class="sur"><div>${['ikhlas','falaq','nas'].map(sura).join('')}</div><svg viewBox="0 0 14 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M13 1C6 1 8 12 8 26s0 24-7 24c7 0 7 10 7 24s-2 25 5 25"/></svg><p>مرة واحدة بعد كل صلاة، وتقرأ بعد صلاة الفجر وصلاة المغرب ثلاث مرات</p></div>`;
@@ -1017,7 +1051,7 @@ async function flush(){
       for(const[k,v]of Object.entries(ops))if(st.pend[k]===v)delete st.pend[k];
       save();
     }
-    if(set.own){const{city,adj,look,buzz,at}=set;await col.doc('settings').set({city,adj:[...adj],look,buzz,at});if(set.at===at){delete set.own;write(SET,set)}else more=true}
+    if(set.own){const{city,adj,look,buzz,each,at}=set;await col.doc('settings').set({city,adj:[...adj],look,buzz,each,at});if(set.at===at){delete set.own;write(SET,set)}else more=true}
     sync('on');tries=0;
   }catch(e){                                                // refused for good, or try again: 4 s, 8 s, 16 s ... 5 min
     const c=e?.code,no=c==='invalid_argument';sync(no?'local':c==='busy'?'wait':'late');
